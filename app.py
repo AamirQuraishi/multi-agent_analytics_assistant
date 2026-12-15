@@ -5,11 +5,13 @@ import pandas as pd
 import streamlit as st
 from workflow import ROOT, MODEL, available, run
 
+public_demo = globals().get("PUBLIC_DEMO", False)
+
 st.set_page_config(page_title="Multi-Agent Analytics Assistant", layout="centered")
 st.caption("LOCAL ANALYTICS   /   CREWAI + MCP")
 st.title("Multi-Agent Analytics Assistant")
 st.write("Explore a CSV with a question. Inspect the query behind every answer.")
-upload = st.file_uploader("UTF-8 CSV · 1 MB maximum · use non-sensitive data", type="csv")
+upload = None if public_demo else st.file_uploader("UTF-8 CSV · 1 MB maximum · use non-sensitive data", type="csv")
 if not upload:
     st.caption("Using 8 fictional applications. Each row is one application.")
 try:
@@ -39,11 +41,14 @@ if st.session_state.get("input_csv") != text:
 schema = st.session_state["profile"]
 with st.expander(f"{schema['rows']} rows · {len(schema['columns'])} fields · {schema['duplicates']} duplicate rows"):
     st.dataframe(pd.DataFrame(schema["columns"]).T)
-online = available()
-optional = st.checkbox(f"Cross-check with local {MODEL}" if online else "Ollama unavailable · using rules",
+online = False if public_demo else available()
+optional = False if public_demo else st.checkbox(f"Cross-check with local {MODEL}" if online else "Ollama unavailable · using rules",
                        disabled=not online, help="Only your question and field names go to the local model.")
-question = st.text_input("Question", "count rows" if upload else "How many applications by track?", max_chars=250, key="query")
-st.caption("Use count by GROUP or mean FIELD by GROUP with your column names. Sum, min and max also work." if upload else "Try count by stage or average days by track. Also supports sum, min and max.")
+question = st.selectbox("Question", ["How many applications by track?", "average days by track", "sum days by stage", "min days by track", "max days by track"]) if public_demo else st.text_input("Question", "count rows" if upload else "How many applications by track?", max_chars=250, key="query")
+if public_demo:
+    st.caption("Public demo · fictional data only. Run locally for CSV uploads and custom questions.")
+else:
+    st.caption("Use count by GROUP or mean FIELD by GROUP with your column names. Sum, min and max also work." if upload else "Try count by stage or average days by track. Also supports sum, min and max.")
 key = (question, online and optional)
 if st.button("Run analysis", type="primary"):
     st.session_state.pop("answer", None)

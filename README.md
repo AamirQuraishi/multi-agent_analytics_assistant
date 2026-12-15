@@ -4,6 +4,10 @@ Upload a CSV from any domain, ask an aggregate question, inspect the generated S
 
 ![Sample analysis in Streamlit](docs/result.png)
 
+## Public demo entry point
+
+Use Python 3.12 and `streamlit run demo.py` for the fictional eight-row sample with five preset questions. This mode disables uploads, free-text prompts and Ollama. It uses the same CrewAI, MCP subprocess, DuckDB query and JSON receipt as the local app.
+
 ## Quick start
 
 Use Python 3.12 from this directory. No keys required.
