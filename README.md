@@ -1,72 +1,48 @@
 # Multi-Agent Analytics Assistant
 
-A Streamlit app where a team of AI agents answers analytics questions. A **Supervisor** agent reads the request and delegates it to a **Data Analyst** (SQL, KPIs, dashboards, EDA) or a **Data Scientist** (ML strategy, modeling, experiments), then combines their answers. The language models run locally through [Ollama](https://ollama.com), so no data leaves the machine.
+Upload a CSV from any domain, ask an aggregate question, inspect the generated SQL and export the actual answer. The supplied eight rows are **fictional** applications, with one missing duration. Aamir Quraishi’s course project, extended with AI assistance.
 
-Built as a course project at E&ICT Academy, IIT Roorkee (Machine Learning & Agentic AI program), with AI coding assistance.
+![Sample analysis in Streamlit](docs/result.png)
 
-## How it works
+## Quick start
 
-- **Agents and tasks** are defined in YAML (`config/agents.yaml`, `config/tasks.yaml`): role, goal, backstory, delegation settings and iteration limits.
-- **CrewAI** runs the team in hierarchical mode: the Supervisor is the manager agent and delegates to the specialists.
-- **Ollama** serves the local model (default `llama3.2:3b`); the model can be chosen in the sidebar.
-- **Streamlit** provides the chat interface and a timeline of agent events.
+Use Python 3.12 from this directory. No keys required.
 
-## Also in this repo
-
-- `mcp_server/server.py`: a local [Model Context Protocol](https://modelcontextprotocol.io) server (FastMCP) with tools to profile a CSV, run read-only SQL on a CSV with DuckDB, validate SQL, and detect data-quality issues. It also contains two placeholder tools (KPI catalog, ML use cases) that return fixed example output.
-- `function_tools/`: plain Python helper functions for each agent (classify a request, suggest KPIs, recommend an ML problem type, and so on).
-- `tests/test_tools.py`: 5 unit tests for these tools.
-- `docs/architecture.md`: the intended architecture diagram.
-
-**Current status:** the MCP server and helper tools are standalone modules with tests. `app.py` does not call them yet, so the running app uses the agents and the local LLM only. Connecting the agents to the MCP tools is the next step.
-
-## Project structure
-
-```text
-app.py                      Streamlit app and CrewAI crew
-requirements.txt
-config/
-  agents.yaml               Agent definitions
-  tasks.yaml                Task prompt for the Supervisor
-function_tools/             Helper functions per agent
-mcp_server/
-  server.py                 FastMCP server
-  sample_data/events_sample.csv
-tests/test_tools.py
-docs/architecture.md
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m streamlit run app.py
 ```
 
-## Run it
+Open http://127.0.0.1:8501. Select Run analysis, inspect the SQL, then change the question. Downloaded JSON includes the query, aggregate rows, normalized source digest, field statistics and tool events. Treat it as sensitive.
 
-1. Install [Ollama](https://ollama.com), then pull a model and start the server:
-   ```bash
-   ollama pull llama3.2:3b
-   ollama serve
-   ```
-2. Install Python dependencies (Python 3.10+ recommended):
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate        # Windows: .venv\Scripts\activate
-   pip install -r requirements.txt
-   ```
-3. Start the app:
-   ```bash
-   streamlit run app.py
-   ```
-4. Run the tests:
-   ```bash
-   pip install pytest
-   python -m pytest
-   ```
+| Question | Expected AI / Data / Product |
+|---|---|
+| How many applications by track? | 3 / 3 / 2 |
+| average days by track | 5 / 6.5 / 7 |
 
-If it is slow, lower `max_iter` in `config/agents.yaml` or use a smaller model.
+## What executes
 
-## Known limitations
+[Architecture](docs/architecture.md) · Streamlit → CSV profile over stdio MCP → validated plan → hierarchical CrewAI delegation → specialist MCP tool → DuckDB → validated receipt. The manager uses an explicit deterministic policy through CrewAI BaseLLM. It delegates means to the scientist and counts, sums, minima and maxima to the analyst. No language model is required for this path. The final display ignores generated prose and fails without a specialist receipt. Tests exercise both routes with actual child processes. The legacy free-form chat is retained in legacy_chat.py for reference only. It has no verified data path. The advisory helpers and original tasks YAML are separate.
 
-- Small local models (1B to 4B parameters) are slow and not always reliable at following delegation instructions.
-- The SQL safety check is a keyword blocklist, which is not a complete defense, and file paths are inserted into the query string. Treat it as a demonstration, not production security.
-- The KPI and ML use-case MCP tools are placeholders.
+The optional cross-check sends the operation part of the question to a local [Ollama chat endpoint](https://docs.ollama.com/api/chat). Export OLLAMA_MODEL to the exact installed local tag before launch. The default is llama3.2:3b. Use only a local model without cloud routing. The model selects an operation through a JSON schema. The code preserves grouping and requires agreement with an independently parsed command. Unsupported or conflicting plans are refused. Inspect the displayed SQL. No remote fallback. Configuration examples are shell variables, with telemetry disabled in the primary code path.
 
-## Tech stack
+## Limits
 
-Python, CrewAI, Ollama, Streamlit, FastMCP (MCP), DuckDB, Pandas, YAML.
+UTF-8, up to 1 MB (1,048,576 bytes), 10,000 rows, 30 fields, 512 characters per value and 50 groups. Use unique ASCII headers starting with a letter, then letters, digits or underscores, at most 40 characters. Headers are lowercased. Blank values become null, counts include all rows and means exclude nulls. Simple decimals only. Leading zeros in numeric IDs can be lost. No filters, joins, unconstrained SQL or code execution. Only fixed function names and validated quoted columns reach a fresh in-memory connection with external access disabled.
+
+Use local, non-sensitive data. Uploads live in Streamlit session memory. The source checksum is for reproducibility, not anonymization. Local software, diagnostics and report downloads can retain information. This is a single-user demonstration. Future improvements include explicit ID schemas, filter support with bound parameters and a larger intent test set.
+
+## Live model check
+
+With [Ollama](https://ollama.com/) serving locally, run the following in the activated environment. The [small Qwen checkpoint](https://ollama.com/library/qwen2.5:0.5b) needs about 398 MB. No model is distributed here.
+
+```sh
+ollama pull qwen2.5:0.5b
+export OLLAMA_MODEL=qwen2.5:0.5b
+python verify_model.py
+```
+
+[Measured results](docs/model-check.json) on Ollama 0.40.22 and Qwen2.5 0.5B gave four correct grouped outputs and two refusals on six development examples. Both refusals involved averages. An initial unconstrained attempt dropped grouping on all three initial prompts. The new policy declines mismatches. These are regression checks, not an unseen natural-language benchmark. The default rules path covers both averages. The 23 automated tests include real CrewAI and MCP calls, a missing-model check and a deliberately incorrect operation. The legacy chat's default 3B model was not tested here.

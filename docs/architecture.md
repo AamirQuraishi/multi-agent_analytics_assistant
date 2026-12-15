@@ -1,23 +1,19 @@
-# Multi-Agent Analytics Assistant Architecture
+# A single analysis request
 
 ```mermaid
-graph TD
-    User([User]) -->|Inputs Prompt| UI[Streamlit UI]
-    UI -->|Sends History & Prompt| Supervisor[Supervisor Agent]
-    
-    Supervisor -->|Delegates Analytics Tasks| Analyst[Data Analyst Agent]
-    Supervisor -->|Delegates ML Tasks| Scientist[Data Scientist Agent]
-    
-    Supervisor -.->|Local Tools| STools[Classify Intent, Work Plan, Validate]
-    Analyst -.->|Local Tools| ATools[Profile DF, KPIs, SQL Safety]
-    Scientist -.->|Local Tools| SCTools[ML Problem Type, Feature Eng, Risk Detect]
-    
-    Analyst ==>|JSON RPC| MCP[Local MCP Server]
-    Scientist ==>|JSON RPC| MCP
-    
-    MCP -->|Tools| MTools[DuckDB Query, CSV Profile, Detect Issues]
-    MTools --> Data[(Sample Datasets)]
-    
-    Analyst -->|Returns Findings| Supervisor
-    Scientist -->|Returns Findings| Supervisor
-    Supervisor -->|Combined Final Answer| UI
+flowchart TD
+    UI[Streamlit] --> Client[Private stdio client]
+    Client -->|discover and profile| MCP[FastMCP child]
+    UI --> Plan[Rules or loopback Ollama]
+    Plan -->|validated aggregate| Manager[CrewAI supervisor]
+    Manager -->|count, sum, min, max| Analyst[Analyst]
+    Manager -->|mean| Scientist[Scientist]
+    Analyst -->|query_data| Client
+    Scientist -->|query_data| Client
+    MCP --> Frame[Pandas in memory]
+    Frame --> DB[DuckDB aggregate]
+    DB --> Receipt[SQL, rows and events]
+    Receipt --> UI
+```
+
+The asynchronous session stays on one loop. CrewAI runs in a worker thread. The specialist submits a coroutine to that loop, verifies role and arguments and captures the MCP response. Every request gets a fresh server. No shared uploaded table or generated narrative. The original chat and advisory YAML tasks remain separate.

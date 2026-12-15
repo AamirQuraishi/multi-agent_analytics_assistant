@@ -1,0 +1,87 @@
+{
+  "model": "qwen2.5:0.5b",
+  "results": [
+    {
+      "question": "How many applications by track?",
+      "state": "correct",
+      "expected": {
+        "AI": 3,
+        "Data": 3,
+        "Product": 2
+      },
+      "actual": {
+        "AI": 3,
+        "Data": 3,
+        "Product": 2
+      },
+      "reason": null
+    },
+    {
+      "question": "average days by track",
+      "state": "declined",
+      "expected": {
+        "AI": 5,
+        "Data": 6.5,
+        "Product": 7
+      },
+      "actual": {},
+      "reason": "Model disagreed with the explicit question. Try rules."
+    },
+    {
+      "question": "count by track",
+      "state": "correct",
+      "expected": {
+        "AI": 3,
+        "Data": 3,
+        "Product": 2
+      },
+      "actual": {
+        "AI": 3,
+        "Data": 3,
+        "Product": 2
+      },
+      "reason": null
+    },
+    {
+      "question": "What is the average days by stage?",
+      "state": "declined",
+      "expected": {
+        "offer": 8.333333333333334,
+        "screen": 3.5,
+        "interview": 5
+      },
+      "actual": {},
+      "reason": "Model disagreed with the explicit question. Try rules."
+    },
+    {
+      "question": "What is the maximum days by track?",
+      "state": "correct",
+      "expected": {
+        "AI": 8,
+        "Data": 7,
+        "Product": 10
+      },
+      "actual": {
+        "Product": 10.0,
+        "AI": 8.0,
+        "Data": 7.0
+      },
+      "reason": null
+    },
+    {
+      "question": "How many rows by stage?",
+      "state": "correct",
+      "expected": {
+        "offer": 3,
+        "screen": 3,
+        "interview": 2
+      },
+      "actual": {
+        "offer": 3,
+        "screen": 3,
+        "interview": 2
+      },
+      "reason": null
+    }
+  ]
+}
