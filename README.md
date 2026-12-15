@@ -1,5 +1,7 @@
 # Multi-Agent Analytics Assistant
 
+[**Live Demo**](https://aq-csv-analytics.streamlit.app/) · Fictional sample data and preset questions.
+
 Upload a CSV from any domain, ask an aggregate question, inspect the generated SQL and export the actual answer. The supplied eight rows are **fictional** applications, with one missing duration. Aamir Quraishi’s course project, extended with AI assistance.
 
 ![Sample analysis in Streamlit](docs/result.png)
